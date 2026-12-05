@@ -40,16 +40,7 @@ export function LoadingSpinner({
       className={`loading-spinner-container ${className}`.trim()}
       role="status"
       aria-live="polite"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px 16px',
-        gap: '12px',
-      }}
     >
-      {/* WHY: The app relies exclusively on inline styling with no external CSS files; injecting @keyframes spin ensures the loading spinner actually rotates in browsers while respecting accessibility reduced-motion preferences */}
       <style>{`
         @keyframes spin {
           0% { transform: rotate(0deg); }
@@ -72,9 +63,12 @@ export function LoadingSpinner({
           borderRadius: '50%',
         }}
       />
-      <span className="loading-text" style={{ fontSize: '0.9rem', color: 'var(--text-med, #334155)', margin: 0 }}>
-        {displayMessage}
-      </span>
+      <span className="loading-text">{displayMessage}</span>
+      <div className="loading-steps-strip" aria-hidden="true">
+        <span className="loading-step-pill">1. PRD Skeleton</span>
+        <span className="loading-step-pill">2. RICE Priority</span>
+        <span className="loading-step-pill">3. A/B Experiment</span>
+      </div>
     </div>
   );
 }

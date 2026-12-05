@@ -10,35 +10,23 @@ export interface RiceScoreDisplayProps {
 }
 
 /**
- * Shared styling tokens for RICE metric grid items and labels to eliminate inline duplication.
+ * Computes a normalized percentage (0-100) for visual metric meter bars.
  */
-// WHY: Centralizing metric item styles reduces inline style duplication and ensures visual consistency across metrics
-const metricStyles: {
-  grid: React.CSSProperties;
-  item: React.CSSProperties;
-  label: React.CSSProperties;
-  value: React.CSSProperties;
-} = {
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-    gap: '12px',
-    margin: '16px 0',
-  },
-  item: {
-    padding: '8px',
-    background: '#f7fafc',
-    border: '1px solid #e2e8f0',
-    borderRadius: '4px',
-  },
-  label: {
-    fontSize: '0.85rem',
-    color: '#4a5568',
-  },
-  value: {
-    fontWeight: '600',
-  },
-};
+function getMetricMeterPercent(type: 'reach' | 'impact' | 'confidence' | 'effort', value: number): number {
+  const safe = typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
+  switch (type) {
+    case 'reach':
+      return Math.min(100, Math.round((safe / 10) * 100));
+    case 'impact':
+      return Math.min(100, Math.round((safe / 3) * 100));
+    case 'confidence':
+      return Math.min(100, Math.round(safe));
+    case 'effort':
+      return Math.min(100, Math.round((safe / 8) * 100));
+    default:
+      return 0;
+  }
+}
 
 /**
  * Categorizes a numeric RICE score into a human-readable priority tier.
@@ -134,16 +122,25 @@ export function RiceScoreDisplay({ riceScore, className = '' }: RiceScoreDisplay
   ];
 
   return (
-    <section className={`rice-score-card ${className}`.trim()} aria-label="RICE Priority Score Output" style={{ marginTop: '20px' }}>
-      <header className="rice-score-header" style={{ marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+    <section className={`rice-score-card ${className}`.trim()} aria-label="RICE Priority Score Output">
+      <header className="rice-score-header">
         <div>
-          <h3 className="rice-score-title" style={{ margin: '0 0 8px 0' }}>📊 RICE Priority Score & Reasoning</h3>
-          <div className="rice-badge-container" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-            <span className="rice-score-badge" aria-label={`RICE Score: ${riceScore.score}`} style={{ fontWeight: 'bold' }}>
+          <div className="card-title-group">
+            <span className="card-icon-badge amber" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+            </span>
+            <h3 className="rice-score-title">RICE Priority Score & Reasoning</h3>
+          </div>
+          <div className="rice-badge-container">
+            <span className="rice-score-badge" aria-label={`RICE Score: ${riceScore.score}`}>
               RICE Score: {formatRiceMetric(riceScore.score, 'score')}
             </span>
-            <span>•</span>
-            <span className={`priority-tier-badge priority-${tierClass}`} aria-label={`Priority Tier: ${priorityTier}`} style={{ fontWeight: 'bold' }}>
+            <span className="rice-badge-divider" aria-hidden="true">•</span>
+            <span className={`priority-tier-badge priority-${tierClass}`} aria-label={`Priority Tier: ${priorityTier}`}>
               {priorityTier}
             </span>
           </div>
@@ -152,18 +149,27 @@ export function RiceScoreDisplay({ riceScore, className = '' }: RiceScoreDisplay
       </header>
 
       <div className="rice-score-body">
-        <div className="rice-metrics-grid" style={metricStyles.grid}>
-          {metricsConfig.map((metric) => (
-            <div key={metric.type} className="rice-metric-item" style={metricStyles.item}>
-              <div className="metric-label" style={metricStyles.label}>{metric.label}</div>
-              <div className="metric-value" style={metricStyles.value}>{formatRiceMetric(metric.value, metric.type)}</div>
-            </div>
-          ))}
+        <div className="rice-metrics-grid">
+          {metricsConfig.map((metric) => {
+            const pct = getMetricMeterPercent(metric.type, metric.value);
+            return (
+              <div key={metric.type} className="rice-metric-item">
+                <div className="metric-label">{metric.label}</div>
+                <div className="metric-value">{formatRiceMetric(metric.value, metric.type)}</div>
+                <div className="rice-meter-track" aria-hidden="true">
+                  <div
+                    className={`rice-meter-fill ${metric.type === 'effort' ? 'effort' : ''}`.trim()}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
         </div>
 
-        <div className="rice-reasoning-section" style={{ marginTop: '16px' }}>
-          <h4 className="rice-reasoning-title" style={{ marginBottom: '6px' }}>Step-by-Step Priority Reasoning</h4>
-          <p className="rice-reasoning-content" style={{ margin: 0, lineHeight: 1.5 }}>
+        <div className="rice-reasoning-section">
+          <h4 className="rice-reasoning-title">Step-by-Step Priority Reasoning</h4>
+          <p className="rice-reasoning-content">
             {riceScore.reasoning || 'No specific reasoning provided for this RICE score calculation.'}
           </p>
         </div>

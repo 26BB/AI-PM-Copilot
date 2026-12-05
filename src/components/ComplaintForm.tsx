@@ -1,5 +1,23 @@
-import React, { useState, ChangeEvent, FormEvent } from 'react';
+import React, { useState, ChangeEvent, FormEvent, KeyboardEvent } from 'react';
 import { SourceTagSelector, SourceTag } from './SourceTagSelector';
+
+const SAMPLE_COMPLAINTS: Array<{ label: string; tag: SourceTag; text: string }> = [
+  {
+    label: 'Checkout OTP timeout',
+    tag: 'App Store',
+    text: 'Checkout keeps timing out during flash sales when waiting for the 6-digit SMS OTP, causing me to lose my cart twice.',
+  },
+  {
+    label: 'Dark mode crash',
+    tag: 'Google Play',
+    text: 'Every time I switch to dark mode on Android 15 and open the analytics tab, the app freezes for 5 seconds and crashes.',
+  },
+  {
+    label: 'Onboarding drop-off',
+    tag: 'Customer Support',
+    text: 'New team members get stuck on the workspace invite step because there is no option to skip SSO setup during trial onboarding.',
+  },
+];
 
 export interface ComplaintValidationResult {
   isValid: boolean;
@@ -80,9 +98,7 @@ export function ComplaintForm({
     }
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
-    e.preventDefault();
-
+  const submitComplaint = (): void => {
     // WHY: Prevent re-submitting when form is disabled or an AI generation request is in progress
     if (disabled || isLoading) {
       return;
@@ -98,6 +114,27 @@ export function ComplaintForm({
     void onSubmit(complaintText.trim(), selectedTag);
   };
 
+  const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
+    e.preventDefault();
+    submitComplaint();
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      submitComplaint();
+    }
+  };
+
+  const handleApplyPreset = (preset: { tag: SourceTag; text: string }): void => {
+    if (disabled || isLoading) return;
+    setSelectedTag(preset.tag);
+    setComplaintText(preset.text);
+    if (validationError) {
+      setValidationError(null);
+    }
+  };
+
   return (
     <form onSubmit={handleSubmit} className="complaint-form" aria-label="Complaint Input Form">
       <SourceTagSelector
@@ -106,16 +143,22 @@ export function ComplaintForm({
         disabled={disabled || isLoading}
       />
       <div className="form-group">
-        <label htmlFor="complaint-input" className="form-label">
-          Raw User Complaint or Feedback
-        </label>
+        <div className="form-label-row">
+          <label htmlFor="complaint-input" className="form-label">
+            Raw User Complaint or Feedback
+          </label>
+          <span className="form-shortcut-hint" aria-hidden="true">
+            Ctrl + Enter to run
+          </span>
+        </div>
         <textarea
           id="complaint-input"
           value={complaintText}
           onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled || isLoading}
-          rows={6}
+          rows={5}
           className="form-textarea"
           aria-invalid={Boolean(validationError)}
           aria-describedby={validationError ? 'complaint-error' : undefined}
@@ -131,11 +174,30 @@ export function ComplaintForm({
           )}
         </div>
       </div>
+
+      <div className="sample-presets-row" aria-label="Sample complaints">
+        <span className="sample-presets-label">Try sample:</span>
+        {SAMPLE_COMPLAINTS.map((preset) => (
+          <button
+            key={preset.label}
+            type="button"
+            className="sample-preset-chip"
+            onClick={() => handleApplyPreset(preset)}
+            disabled={disabled || isLoading}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+
       <button
         type="submit"
         disabled={disabled || isLoading || !complaintText.trim()}
         className="submit-button"
       >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z" />
+        </svg>
         {isLoading ? 'Generating PRD...' : 'Generate PRD & RICE Score'}
       </button>
     </form>

@@ -85,29 +85,15 @@ export function SourceTagSelector({
     <div
       className={`source-tag-selector ${className}`.trim()}
       aria-label="Feedback Source Channel Selector"
-      style={{ marginBottom: '16px' }}
     >
-      <span
-        id="source-tag-label"
-        style={{
-          display: 'block',
-          fontSize: '0.85rem',
-          fontWeight: 600,
-          color: 'var(--text-high, #0F172A)',
-          marginBottom: '8px',
-        }}
-      >
+      <span id="source-tag-label" className="source-tag-label">
         Feedback Source Context
       </span>
       <div
         id="source-tag-group"
         role="group"
         aria-labelledby="source-tag-label"
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '8px',
-        }}
+        className="source-tag-grid"
       >
         {availableTags.map((tag) => {
           const isSelected = selectedTag === tag;

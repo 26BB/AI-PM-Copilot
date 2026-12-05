@@ -55,62 +55,56 @@ export function AbTestDisplay({ abTest, className = '' }: AbTestDisplayProps): R
     <section
       className={`ab-test-card ${className}`.trim()}
       aria-label="A/B Test Suggestion Output"
-      style={{ marginTop: '20px' }}
     >
-      <header className="ab-test-header" style={{ marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h3 className="ab-test-title" style={{ margin: '0' }}>🧪 A/B Test Suggestion</h3>
+      <header className="ab-test-header">
+        <div className="card-title-group">
+          <span className="card-icon-badge emerald" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 3h6" />
+              <path d="M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3" />
+              <path d="M7.5 15h9" />
+            </svg>
+          </span>
+          <h3 className="ab-test-title">A/B Test Suggestion</h3>
+        </div>
         <CopyButton textToCopy={copySummaryText} label="Copy A/B Test" copiedLabel="A/B Test Copied!" />
       </header>
 
       <div className="ab-test-body">
-        <div className="ab-test-section hypothesis-section" style={{ marginBottom: '16px' }}>
-          <h4 className="ab-test-section-title" style={{ margin: '0 0 4px 0', fontSize: '0.95rem', color: '#2d3748' }}>
+        <div className="ab-test-section hypothesis-section">
+          <h4 className="ab-test-section-title">
             Hypothesis
           </h4>
-          <p className="ab-test-section-content" style={{ margin: 0, lineHeight: 1.5 }}>
+          <p className="ab-test-section-content">
             {abTest.hypothesis || 'Implementing proposed changes will resolve customer friction.'}
           </p>
         </div>
 
-        <div
-          className="ab-test-variants-grid"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '12px',
-            marginBottom: '16px',
-          }}
-        >
-          <div
-            className="ab-test-variant-item control-variant"
-            style={{ padding: '12px', background: '#f7fafc', border: '1px solid #e2e8f0', borderRadius: '6px' }}
-          >
-            <div className="variant-label" style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#4a5568', marginBottom: '4px' }}>
+        <div className="ab-test-variants-grid">
+          <div className="ab-test-variant-item control-variant">
+            <div className="variant-label">
               Control Variant (A):
             </div>
-            <div className="variant-description" style={{ fontSize: '0.9rem', color: '#2d3748' }}>
+            <div className="variant-description">
               {abTest.controlVariant || 'Current baseline experience'}
             </div>
           </div>
 
-          <div
-            className="ab-test-variant-item test-variant"
-            style={{ padding: '12px', background: '#f0fff4', border: '1px solid #c6f6d5', borderRadius: '6px' }}
-          >
-            <div className="variant-label" style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#22543d', marginBottom: '4px' }}>
+          <div className="ab-test-variant-item test-variant">
+            <div className="variant-label">
               Test Variant (B):
             </div>
-            <div className="variant-description" style={{ fontSize: '0.9rem', color: '#1a202c' }}>
+            <div className="variant-description">
               {abTest.testVariant || 'Proposed solution experience'}
             </div>
           </div>
         </div>
 
-        <div className="ab-test-section metric-section" style={{ background: '#edf2f7', padding: '10px 12px', borderRadius: '6px' }}>
-          <span className="metric-label" style={{ fontWeight: 'bold', fontSize: '0.85rem', color: '#4a5568' }}>
+        <div className="ab-test-section metric-section">
+          <span className="metric-label">
             Primary Success Metric:
-          </span>{' '}
-          <span className="metric-value" style={{ fontSize: '0.9rem', fontWeight: '600', color: '#2b6cb0' }}>
+          </span>
+          <span className="metric-value">
             {formattedMetric}
           </span>
         </div>
