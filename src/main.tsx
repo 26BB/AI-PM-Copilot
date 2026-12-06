@@ -9,6 +9,7 @@ import { AbTestDisplay, formatAbTestSummaryText } from './components/AbTestDispl
 import { CopyButton } from './components/CopyButton';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { ErrorMessage } from './components/ErrorMessage';
+import { CursorGlow } from './components/CursorGlow';
 import { generateProductArtifacts, AnalysisResult } from './services/geminiService';
 
 export function App(): React.JSX.Element {
@@ -63,14 +64,16 @@ export function App(): React.JSX.Element {
     : '';
 
   return (
-    <div
-      className="app-container"
-      style={{
-        maxWidth: '720px',
-        width: '100%',
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
+      <CursorGlow />
+      <div
+        className="app-container"
+        style={{
+          maxWidth: '720px',
+          width: '100%',
+          boxSizing: 'border-box',
+        }}
+      >
       <header className="app-header">
         <div className="app-brand-row">
           <div className="app-brand-identity">
@@ -149,6 +152,7 @@ export function App(): React.JSX.Element {
         )}
       </main>
     </div>
+    </>
   );
 }
 
