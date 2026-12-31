@@ -119,4 +119,21 @@ describe('formatPrdMarkdown helper logic', () => {
     const markdown = formatPrdMarkdown(samplePrd, preNormalized);
     expect(markdown).toContain('## Acceptance Criteria\n- Pre-normalized Criterion A\n- Pre-normalized Criterion B');
   });
+
+  /**
+   * Real-world scenario: PRD contains whitespace-only fields.
+   * Expectation: formatPrdMarkdown falls back to default values rather than rendering blank sections.
+   */
+  it('falls back to default values in formatPrdMarkdown when fields are whitespace-only', () => {
+    const whitespacePrd: PrdSkeleton = {
+      problemStatement: '   ',
+      userPersona: '   ',
+      userStory: '   ',
+      acceptanceCriteria: [],
+    };
+    const markdown = formatPrdMarkdown(whitespacePrd);
+    expect(markdown).toContain('## Problem Statement\nProblem statement not specified.');
+    expect(markdown).toContain('## User Persona\nTarget User');
+    expect(markdown).toContain('## User Story\nAs a user, I want features to work properly so that I can accomplish my goals.');
+  });
 });

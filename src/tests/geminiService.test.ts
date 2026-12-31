@@ -497,4 +497,86 @@ describe('Gemini API Integration Service', () => {
     expect(() => parseGeminiResponse('')).toThrow('Failed to parse Gemini API JSON response');
     expect(() => parseGeminiResponse('   \n\t  ')).toThrow('Failed to parse Gemini API JSON response');
   });
+
+  /**
+   * Real-world scenario: Non-string or nullish inputs passed to parseGeminiResponse.
+   * Expectation: Throws descriptive error rather than unhandled TypeError on match().
+   */
+  it('throws descriptive error when raw response is null, undefined, or non-string', () => {
+    // @ts-expect-error Testing runtime resilience against null input
+    expect(() => parseGeminiResponse(null)).toThrow('Failed to parse Gemini API JSON response');
+    // @ts-expect-error Testing runtime resilience against undefined input
+    expect(() => parseGeminiResponse(undefined)).toThrow('Failed to parse Gemini API JSON response');
+    // @ts-expect-error Testing runtime resilience against number input
+    expect(() => parseGeminiResponse(12345)).toThrow('Failed to parse Gemini API JSON response');
+  });
+
+  /**
+   * Real-world scenario: Non-string value passed as sourceTag to formatSourceContextPrompt.
+   * Expectation: Safely falls back to default context line without throwing TypeError.
+   */
+  it('safely handles non-string sourceTag values without throwing TypeError', () => {
+    // @ts-expect-error Testing runtime resilience against number
+    expect(formatSourceContextPrompt(12345)).toBe('FEEDBACK SOURCE CHANNEL: Unspecified Channel');
+    // @ts-expect-error Testing runtime resilience against object
+    expect(formatSourceContextPrompt({ tag: 'custom' })).toBe('FEEDBACK SOURCE CHANNEL: Unspecified Channel');
+    // @ts-expect-error Testing runtime resilience against boolean
+    expect(formatSourceContextPrompt(true)).toBe('FEEDBACK SOURCE CHANNEL: Unspecified Channel');
+  });
+
+  /**
+   * Real-world scenario: API key contains URL-unsafe characters (e.g. +, &, =).
+   * Expectation: generateProductArtifacts encodes API key in the URL query string.
+   */
+  it('encodes API key in request URL to safely handle special characters', async () => {
+    process.env.GEMINI_API_KEY = 'key+with/special=chars&more';
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: '{"prdSkeleton":{"problemStatement":"test"}}' }] } }],
+      }),
+    } as Response);
+
+    await generateProductArtifacts('Sample complaint for key encoding test', 'App Store');
+    const calledUrl = fetchSpy.mock.calls[0][0] as string;
+    expect(calledUrl).toContain(`key=${encodeURIComponent('key+with/special=chars&more')}`);
+  });
+
+  /**
+   * Real-world scenario: Gemini API returns candidates with whitespace-only text parts.
+   * Expectation: Throws descriptive error indicating Gemini API returned empty response text.
+   */
+  it('throws empty response error when candidate text is whitespace only', async () => {
+    process.env.GEMINI_API_KEY = 'test-key';
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: '   \n\t  ' }] } }],
+      }),
+    } as Response);
+
+    await expect(generateProductArtifacts('Sample complaint for empty text test')).rejects.toThrow(
+      'Gemini API returned empty response text.'
+    );
+  });
+
+  /**
+   * Real-world scenario: Caller passes negative or non-finite timeoutMs value.
+   * Expectation: generateProductArtifacts normalizes timeout safely without throwing RangeError.
+   */
+  it('normalizes negative or non-finite timeoutMs safely without RangeError', async () => {
+    process.env.GEMINI_API_KEY = 'test-key';
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: '{"prdSkeleton":{"problemStatement":"test"}}' }] } }],
+      }),
+    } as Response);
+
+    const result = await generateProductArtifacts('Sample complaint for negative timeout test', 'App Store', -100);
+    expect(result.prdSkeleton.problemStatement).toBe('test');
+  });
 });

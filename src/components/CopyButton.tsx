@@ -66,10 +66,13 @@ export function CopyButton({
   const [isCopied, setIsCopied] = useState<boolean>(false);
   // Store active timeout handle to prevent memory leaks or state updates on unmounted components
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef<boolean>(true);
 
   // Clean up any pending reset timer on component unmount to avoid calling React state setters on unmounted components
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (timeoutRef.current !== null) {
         clearTimeout(timeoutRef.current);
       }
@@ -80,6 +83,8 @@ export function CopyButton({
     if (!textToCopy) return;
 
     const success = await copyToClipboard(textToCopy);
+    if (!isMountedRef.current) return;
+
     if (success) {
       // Clear any prior pending reset timeout before scheduling a new one so fast repeated clicks extend feedback duration properly
       if (timeoutRef.current !== null) {
@@ -89,10 +94,13 @@ export function CopyButton({
       if (onCopy) {
         onCopy(textToCopy);
       }
+      const delay = typeof resetTimeoutMs === 'number' && Number.isFinite(resetTimeoutMs) && resetTimeoutMs >= 0 ? resetTimeoutMs : 2000;
       timeoutRef.current = setTimeout(() => {
-        setIsCopied(false);
-        timeoutRef.current = null;
-      }, resetTimeoutMs);
+        if (isMountedRef.current) {
+          setIsCopied(false);
+          timeoutRef.current = null;
+        }
+      }, delay);
     }
   };
 

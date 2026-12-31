@@ -81,6 +81,8 @@ export function SourceTagSelector({
   disabled = false,
   className = '',
 }: SourceTagSelectorProps): React.JSX.Element {
+  const tags = Array.isArray(availableTags) ? availableTags : getDefaultSourceTags();
+
   return (
     <div
       className={`source-tag-selector ${className}`.trim()}
@@ -95,7 +97,7 @@ export function SourceTagSelector({
         aria-labelledby="source-tag-label"
         className="source-tag-grid"
       >
-        {availableTags.map((tag) => {
+        {tags.map((tag) => {
           const isSelected = selectedTag === tag;
           return (
             <button
@@ -104,7 +106,7 @@ export function SourceTagSelector({
               onClick={() => !disabled && onSelectTag(tag)}
               disabled={disabled}
               aria-pressed={isSelected}
-              className={`source-tag-chip ${isSelected ? 'active' : ''}`}
+              className={`source-tag-chip ${isSelected ? 'active' : ''}`.trim()}
             >
               {formatSourceTagLabel(tag)}
             </button>
