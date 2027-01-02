@@ -176,12 +176,17 @@ describe('CopyButton Component', () => {
     // Unmount while clipboard promise is still pending
     unmount();
 
+    const timerCountBeforeResolve = vi.getTimerCount();
+
     // Resolve the clipboard write after unmount
     await act(async () => {
       if (resolveClipboardWrite) {
         resolveClipboardWrite();
       }
     });
+
+    // Verify no reset timer was scheduled after unmount
+    expect(vi.getTimerCount()).toBe(timerCountBeforeResolve);
 
     // Advance timers to verify no unhandled state update or error occurs
     act(() => {
