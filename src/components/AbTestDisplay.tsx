@@ -32,10 +32,20 @@ export function formatAbTestMetric(metric?: string): string {
  */
 export function formatAbTestSummaryText(abTest: AbTestSuggestion, formattedMetric?: string): string {
   // WHY: Reuse pre-computed formattedMetric when provided to eliminate redundant formatAbTestMetric invocations
-  const metric = formattedMetric ?? formatAbTestMetric(abTest.successMetric);
-  return `Hypothesis: ${abTest.hypothesis || 'Implementing proposed changes will resolve customer friction.'}
-Control Variant (A): ${abTest.controlVariant || 'Current baseline experience'}
-Test Variant (B): ${abTest.testVariant || 'Proposed solution experience'}
+  const metric = formattedMetric ?? formatAbTestMetric(abTest?.successMetric);
+  const hypothesis = typeof abTest?.hypothesis === 'string' && abTest.hypothesis.trim()
+    ? abTest.hypothesis.trim()
+    : 'Implementing proposed changes will resolve customer friction.';
+  const controlVariant = typeof abTest?.controlVariant === 'string' && abTest.controlVariant.trim()
+    ? abTest.controlVariant.trim()
+    : 'Current baseline experience';
+  const testVariant = typeof abTest?.testVariant === 'string' && abTest.testVariant.trim()
+    ? abTest.testVariant.trim()
+    : 'Proposed solution experience';
+
+  return `Hypothesis: ${hypothesis}
+Control Variant (A): ${controlVariant}
+Test Variant (B): ${testVariant}
 Primary Success Metric: ${metric}`;
 }
 
@@ -76,7 +86,9 @@ export function AbTestDisplay({ abTest, className = '' }: AbTestDisplayProps): R
             Hypothesis
           </h4>
           <p className="ab-test-section-content">
-            {abTest.hypothesis || 'Implementing proposed changes will resolve customer friction.'}
+            {typeof abTest.hypothesis === 'string' && abTest.hypothesis.trim()
+              ? abTest.hypothesis.trim()
+              : 'Implementing proposed changes will resolve customer friction.'}
           </p>
         </div>
 
@@ -86,7 +98,9 @@ export function AbTestDisplay({ abTest, className = '' }: AbTestDisplayProps): R
               Control Variant (A):
             </div>
             <div className="variant-description">
-              {abTest.controlVariant || 'Current baseline experience'}
+              {typeof abTest.controlVariant === 'string' && abTest.controlVariant.trim()
+                ? abTest.controlVariant.trim()
+                : 'Current baseline experience'}
             </div>
           </div>
 
@@ -95,7 +109,9 @@ export function AbTestDisplay({ abTest, className = '' }: AbTestDisplayProps): R
               Test Variant (B):
             </div>
             <div className="variant-description">
-              {abTest.testVariant || 'Proposed solution experience'}
+              {typeof abTest.testVariant === 'string' && abTest.testVariant.trim()
+                ? abTest.testVariant.trim()
+                : 'Proposed solution experience'}
             </div>
           </div>
         </div>

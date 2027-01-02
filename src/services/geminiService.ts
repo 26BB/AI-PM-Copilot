@@ -75,7 +75,7 @@ export function getGeminiApiKey(): string | undefined {
  * @returns Formatted prompt string indicating feedback origin channel
  */
 export function formatSourceContextPrompt(sourceTag?: string): string {
-  if (sourceTag && sourceTag.trim()) {
+  if (typeof sourceTag === 'string' && sourceTag.trim()) {
     return `FEEDBACK SOURCE CHANNEL: ${sourceTag.trim()}`;
   }
   return 'FEEDBACK SOURCE CHANNEL: Unspecified Channel';
@@ -193,6 +193,10 @@ function sanitizeAcceptanceCriteriaItem(item: unknown): string {
  * @returns Parsed AnalysisResult object with valid fallback fields if necessary
  */
 export function parseGeminiResponse(rawText: string): AnalysisResult {
+  if (typeof rawText !== 'string' || !rawText.trim()) {
+    throw new Error('Failed to parse Gemini API JSON response: Raw response must be a non-empty string.');
+  }
+
   // WHY: LLMs occasionally include conversational preambles/postambles surrounding output,
   // both outside and inside markdown code fences. Extracting code fence content first (if present)
   // and then isolating the outermost '{...}' boundary ensures valid JSON parsing even if comments
@@ -290,13 +294,14 @@ export async function generateProductArtifacts(
   }
 
   const prompt = buildGeminiPrompt(complaint, sourceTag);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   // WHY: Without a network timeout, upstream API stalls or dropped connections leave the UI
   // in an infinite loading state with no error banner or retry trigger. An explicit timeout
-  // fails cleanly and unblocks the user interface.
+  // fails cleanly and unblocks the user interface. Non-finite or negative values are safely normalized.
+  const safeTimeout = typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs >= 0 ? timeoutMs : 30000;
   const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.timeout(timeoutMs)
+    ? AbortSignal.timeout(safeTimeout)
     : undefined;
 
   let response: Response;
@@ -325,7 +330,7 @@ export async function generateProductArtifacts(
     });
   } catch (err) {
     if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-      throw new Error(`Gemini API request timed out after ${timeoutMs}ms. Please try again.`);
+      throw new Error(`Gemini API request timed out after ${safeTimeout}ms. Please try again.`);
     }
     throw err;
   }
@@ -347,7 +352,7 @@ export async function generateProductArtifacts(
 
   const textOutput = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
-  if (!textOutput) {
+  if (!textOutput || !textOutput.trim()) {
     throw new Error('Gemini API returned empty response text.');
   }
 

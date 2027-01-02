@@ -112,4 +112,22 @@ describe('formatAbTestSummaryText helper logic', () => {
     const summary = formatAbTestSummaryText(sampleAbTest, precomputed);
     expect(summary).toContain('Primary Success Metric: Custom Pre-computed Metric');
   });
+
+  /**
+   * Real-world scenario: A/B test suggestion contains whitespace-only fields.
+   * Expectation: formatAbTestSummaryText safely falls back to defaults.
+   */
+  it('falls back to default values in formatAbTestSummaryText when fields are whitespace-only', () => {
+    const whitespaceAbTest: AbTestSuggestion = {
+      hypothesis: '   ',
+      controlVariant: '   ',
+      testVariant: '   ',
+      successMetric: '   ',
+    };
+    const summary = formatAbTestSummaryText(whitespaceAbTest);
+    expect(summary).toContain('Hypothesis: Implementing proposed changes will resolve customer friction.');
+    expect(summary).toContain('Control Variant (A): Current baseline experience');
+    expect(summary).toContain('Test Variant (B): Proposed solution experience');
+    expect(summary).toContain('Primary Success Metric: Conversion / Completion Rate');
+  });
 });

@@ -159,4 +159,43 @@ describe('ComplaintForm Component', () => {
     fireEvent.submit(form);
     expect(handleSubmit).not.toHaveBeenCalled();
   });
+
+  /**
+   * Real-world scenario: User presses Ctrl+Enter or Meta+Enter to submit form.
+   * Expectation: onSubmit is triggered with trimmed complaint text.
+   */
+  it('submits valid complaint via Ctrl+Enter and Meta+Enter keyboard shortcuts', () => {
+    const handleSubmit = vi.fn();
+    render(<ComplaintForm onSubmit={handleSubmit} initialValue="Valid complaint text over ten chars" />);
+
+    const textarea = screen.getByRole('textbox', { name: /raw user complaint/i });
+
+    // Trigger Ctrl+Enter
+    fireEvent.keyDown(textarea, { key: 'Enter', ctrlKey: true });
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+
+    // Trigger Meta+Enter
+    fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
+    expect(handleSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  /**
+   * Real-world scenario: User presses Enter during active IME text composition (e.g. Japanese/Chinese input).
+   * Expectation: Keydown handler checks isComposing and does not submit form prematurely.
+   */
+  it('does not trigger submission when Enter is pressed during IME text composition', () => {
+    const handleSubmit = vi.fn();
+    render(<ComplaintForm onSubmit={handleSubmit} initialValue="Valid complaint text over ten chars" />);
+
+    const textarea = screen.getByRole('textbox', { name: /raw user complaint/i });
+
+    // Simulated IME composition event
+    fireEvent.keyDown(textarea, {
+      key: 'Enter',
+      ctrlKey: true,
+      isComposing: true,
+    });
+
+    expect(handleSubmit).not.toHaveBeenCalled();
+  });
 });

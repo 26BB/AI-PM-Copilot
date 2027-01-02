@@ -68,4 +68,15 @@ describe('SourceTagSelector Component', () => {
     expect(formatSourceTagLabel('User Interview')).toBe('💬 User Interview');
     expect(formatSourceTagLabel('Other')).toBe('📌 Other');
   });
+
+  /**
+   * Real-world scenario: availableTags passed as null or non-array from untyped external data.
+   * Expectation: Safely falls back to default source tags without throwing TypeError.
+   */
+  it('falls back to default source tags when availableTags is null or invalid', () => {
+    const handleSelect = vi.fn();
+    // @ts-expect-error Testing runtime resilience
+    render(<SourceTagSelector selectedTag="App Store" onSelectTag={handleSelect} availableTags={null} />);
+    expect(screen.getByRole('button', { name: formatSourceTagLabel('App Store') })).toBeDefined();
+  });
 });

@@ -12,11 +12,12 @@ export interface RiceScoreDisplayProps {
 /**
  * Computes a normalized percentage (0-100) for visual metric meter bars.
  */
-function getMetricMeterPercent(type: 'reach' | 'impact' | 'confidence' | 'effort', value: number): number {
+export function getMetricMeterPercent(type: 'reach' | 'impact' | 'confidence' | 'effort', value: number): number {
   const safe = typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
   switch (type) {
     case 'reach':
-      return Math.min(100, Math.round((safe / 10) * 100));
+      // Scale raw user count (users/mo) consistently against 10,000 users/mo benchmark
+      return Math.min(100, Math.round((safe / 10000) * 100));
     case 'impact':
       return Math.min(100, Math.round((safe / 3) * 100));
     case 'confidence':
@@ -83,18 +84,24 @@ export function formatRiceMetric(
  */
 export function formatRiceSummaryText(
   riceScore: RiceScoreReasoning,
-  priorityTier: 'High Priority' | 'Medium Priority' | 'Low Priority' = getPriorityTier(riceScore.score)
+  priorityTier?: 'High Priority' | 'Medium Priority' | 'Low Priority'
 ): string {
-  // WHY: Reusing pre-calculated priority tier eliminates redundant score checks and branching
-  const tier = priorityTier;
-  return `RICE Score: ${formatRiceMetric(riceScore.score, 'score')} (${tier})
-- Reach: ${formatRiceMetric(riceScore.reach, 'reach')}
-- Impact: ${formatRiceMetric(riceScore.impact, 'impact')}
-- Confidence: ${formatRiceMetric(riceScore.confidence, 'confidence')}
-- Effort: ${formatRiceMetric(riceScore.effort, 'effort')}
+  const score = riceScore && typeof riceScore.score === 'number' && Number.isFinite(riceScore.score)
+    ? riceScore.score
+    : 0;
+  const tier = priorityTier ?? getPriorityTier(score);
+  const reasoning = typeof riceScore?.reasoning === 'string' && riceScore.reasoning.trim()
+    ? riceScore.reasoning.trim()
+    : 'No specific reasoning provided.';
+
+  return `RICE Score: ${formatRiceMetric(score, 'score')} (${tier})
+- Reach: ${formatRiceMetric(riceScore?.reach ?? 0, 'reach')}
+- Impact: ${formatRiceMetric(riceScore?.impact ?? 0, 'impact')}
+- Confidence: ${formatRiceMetric(riceScore?.confidence ?? 0, 'confidence')}
+- Effort: ${formatRiceMetric(riceScore?.effort ?? 0, 'effort')}
 
 Reasoning:
-${riceScore.reasoning || 'No specific reasoning provided.'}`;
+${reasoning}`;
 }
 
 /**
@@ -170,7 +177,9 @@ export function RiceScoreDisplay({ riceScore, className = '' }: RiceScoreDisplay
         <div className="rice-reasoning-section">
           <h4 className="rice-reasoning-title">Step-by-Step Priority Reasoning</h4>
           <p className="rice-reasoning-content">
-            {riceScore.reasoning || 'No specific reasoning provided for this RICE score calculation.'}
+            {typeof riceScore.reasoning === 'string' && riceScore.reasoning.trim()
+              ? riceScore.reasoning.trim()
+              : 'No specific reasoning provided for this RICE score calculation.'}
           </p>
         </div>
       </div>

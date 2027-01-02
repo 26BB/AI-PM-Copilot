@@ -147,4 +147,78 @@ describe('CopyButton Component', () => {
       vi.advanceTimersByTime(2000);
     });
   });
+
+  /**
+   * Real-world scenario: Component unmounts while the async clipboard copy promise is still in flight.
+   * Expectation: Does not set state or schedule dangling timer on unmounted component.
+   */
+  it('does not set state or schedule timers if component unmounts while clipboard write is in flight', async () => {
+    let resolveClipboardWrite: (() => void) | null = null;
+    const writeTextMock = vi.fn().mockImplementation(() => {
+      return new Promise<void>((resolve) => {
+        resolveClipboardWrite = resolve;
+      });
+    });
+
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+      writable: true,
+    });
+
+    const { unmount } = render(<CopyButton textToCopy="In-flight unmount test" label="Copy Async" />);
+    const button = screen.getByRole('button', { name: /copy async/i });
+
+    // Click button to start in-flight copy
+    fireEvent.click(button);
+    expect(writeTextMock).toHaveBeenCalled();
+
+    // Unmount while clipboard promise is still pending
+    unmount();
+
+    const timerCountBeforeResolve = vi.getTimerCount();
+
+    // Resolve the clipboard write after unmount
+    await act(async () => {
+      if (resolveClipboardWrite) {
+        resolveClipboardWrite();
+      }
+    });
+
+    // Verify no reset timer was scheduled after unmount
+    expect(vi.getTimerCount()).toBe(timerCountBeforeResolve);
+
+    // Advance timers to verify no unhandled state update or error occurs
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+  });
+
+  /**
+   * Real-world scenario: Non-finite or negative resetTimeoutMs passed to CopyButton.
+   * Expectation: Normalizes to safe default duration without error.
+   */
+  it('normalizes negative or non-finite resetTimeoutMs safely', async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+      writable: true,
+    });
+
+    render(<CopyButton textToCopy="Timeout test" resetTimeoutMs={-500} label="Copy Timeout" />);
+    const button = screen.getByRole('button', { name: /copy timeout/i });
+
+    await act(async () => {
+      fireEvent.click(button);
+    });
+
+    expect(screen.getByText(/Copied!/i)).toBeDefined();
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+
+    expect(screen.getByText(/Copy Timeout/i)).toBeDefined();
+  });
 });

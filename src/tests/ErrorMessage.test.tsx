@@ -18,6 +18,25 @@ describe('ErrorMessage helper functions', () => {
     const errorObj = new Error('Network failure during fetch');
     expect(formatErrorMessage(errorObj)).toBe('Network failure during fetch');
   });
+
+  /**
+   * Tests formatErrorMessage with error objects containing non-string or null message properties.
+   */
+  it('safely handles error objects with non-string message without throwing TypeError', () => {
+    expect(formatErrorMessage({ message: 404 })).toBe('An unexpected error occurred. Please try again.');
+    expect(formatErrorMessage({ message: null })).toBe('An unexpected error occurred. Please try again.');
+    expect(formatErrorMessage({ message: {} })).toBe('An unexpected error occurred. Please try again.');
+    expect(formatErrorMessage({ message: 'Custom API error' })).toBe('Custom API error');
+  });
+
+  /**
+   * Tests formatErrorMessage with nullish and primitive inputs.
+   */
+  it('safely handles nullish and primitive inputs with default fallback', () => {
+    expect(formatErrorMessage(null)).toBe('An unexpected error occurred. Please try again.');
+    expect(formatErrorMessage(undefined)).toBe('An unexpected error occurred. Please try again.');
+    expect(formatErrorMessage(500)).toBe('An unexpected error occurred. Please try again.');
+  });
 });
 
 describe('ErrorMessage component rendering', () => {

@@ -120,6 +120,9 @@ export function ComplaintForm({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (e.nativeEvent?.isComposing || (e as unknown as { isComposing?: boolean }).isComposing) {
+      return;
+    }
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault();
       submitComplaint();

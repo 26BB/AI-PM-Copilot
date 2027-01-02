@@ -55,15 +55,25 @@ export function normalizeAcceptanceCriteria(criteria?: string[]): string[] {
  */
 export function formatPrdMarkdown(prd: PrdSkeleton, criteriaList?: string[]): string {
   // WHY: Reuse pre-normalized criteria if provided by callers (e.g., PrdSkeletonDisplay) to eliminate redundant iteration and memory allocations
-  const criteria = criteriaList ?? normalizeAcceptanceCriteria(prd.acceptanceCriteria);
+  const criteria = criteriaList ?? normalizeAcceptanceCriteria(prd?.acceptanceCriteria);
+  const problemStatement = typeof prd?.problemStatement === 'string' && prd.problemStatement.trim()
+    ? prd.problemStatement.trim()
+    : 'Problem statement not specified.';
+  const userPersona = typeof prd?.userPersona === 'string' && prd.userPersona.trim()
+    ? prd.userPersona.trim()
+    : 'Target User';
+  const userStory = typeof prd?.userStory === 'string' && prd.userStory.trim()
+    ? prd.userStory.trim()
+    : 'As a user, I want features to work properly so that I can accomplish my goals.';
+
   return `## Problem Statement
-${prd.problemStatement || 'Problem statement not specified.'}
+${problemStatement}
 
 ## User Persona
-${prd.userPersona || 'Target User'}
+${userPersona}
 
 ## User Story
-${prd.userStory || 'As a user, I want features to work properly so that I can accomplish my goals.'}
+${userStory}
 
 ## Acceptance Criteria
 ${criteria.map((c) => `- ${c}`).join('\n')}`;
@@ -100,18 +110,28 @@ export function PrdSkeletonDisplay({ prd, className = '' }: PrdSkeletonDisplayPr
       <div className="prd-skeleton-body">
         <div className="prd-section problem-statement-section">
           <h4 className="prd-section-title">Problem Statement</h4>
-          <p className="prd-section-content">{prd.problemStatement || 'Problem statement not specified.'}</p>
+          <p className="prd-section-content">
+            {typeof prd.problemStatement === 'string' && prd.problemStatement.trim()
+              ? prd.problemStatement.trim()
+              : 'Problem statement not specified.'}
+          </p>
         </div>
 
         <div className="prd-section user-persona-section">
           <h4 className="prd-section-title">User Persona</h4>
-          <p className="prd-section-content">{prd.userPersona || 'Target User'}</p>
+          <p className="prd-section-content">
+            {typeof prd.userPersona === 'string' && prd.userPersona.trim()
+              ? prd.userPersona.trim()
+              : 'Target User'}
+          </p>
         </div>
 
         <div className="prd-section user-story-section">
           <h4 className="prd-section-title">User Story</h4>
           <blockquote className="prd-user-story-quote">
-            {prd.userStory || 'As a user, I want features to work properly so that I can accomplish my goals.'}
+            {typeof prd.userStory === 'string' && prd.userStory.trim()
+              ? prd.userStory.trim()
+              : 'As a user, I want features to work properly so that I can accomplish my goals.'}
           </blockquote>
         </div>
 

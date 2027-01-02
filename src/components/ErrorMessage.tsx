@@ -17,12 +17,15 @@ export interface ErrorMessageProps {
  * @param err - Raw error object or string
  * @returns Cleaned, user-facing error message text
  */
-export function formatErrorMessage(err: string | Error): string {
+export function formatErrorMessage(err: string | Error | unknown): string {
   if (typeof err === 'string') {
     return err.trim() || 'An unexpected error occurred. Please try again.';
   }
-  if (err && err.message && err.message.trim()) {
-    return err.message.trim();
+  if (err && typeof err === 'object') {
+    const message = (err as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim()) {
+      return message.trim();
+    }
   }
   return 'An unexpected error occurred. Please try again.';
 }

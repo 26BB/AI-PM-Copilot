@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { RiceScoreDisplay, getPriorityTier, formatRiceMetric, formatRiceSummaryText } from '../components/RiceScoreDisplay';
+import { RiceScoreDisplay, getPriorityTier, formatRiceMetric, formatRiceSummaryText, getMetricMeterPercent } from '../components/RiceScoreDisplay';
 import { RiceScoreReasoning } from '../services/geminiService';
 
 describe('getPriorityTier logic', () => {
@@ -149,16 +149,57 @@ describe('RiceScoreDisplay Component', () => {
    * Real-world scenario: RICE score response arrives with empty reasoning string.
    * Expectation: Component displays a fallback message for step-by-step reasoning.
    */
-  it('displays fallback message when reasoning string is empty', () => {
+  it('displays fallback message when reasoning string is empty or whitespace only', () => {
     const emptyReasoningRice: RiceScoreReasoning = {
       ...sampleRice,
       reasoning: '',
     };
 
-    render(<RiceScoreDisplay riceScore={emptyReasoningRice} />);
+    const { rerender } = render(<RiceScoreDisplay riceScore={emptyReasoningRice} />);
 
     expect(
       screen.getByText('No specific reasoning provided for this RICE score calculation.')
     ).toBeDefined();
+
+    const whitespaceReasoningRice: RiceScoreReasoning = {
+      ...sampleRice,
+      reasoning: '   \n\t  ',
+    };
+
+    rerender(<RiceScoreDisplay riceScore={whitespaceReasoningRice} />);
+
+    expect(
+      screen.getByText('No specific reasoning provided for this RICE score calculation.')
+    ).toBeDefined();
+  });
+});
+
+describe('getMetricMeterPercent logic', () => {
+  /**
+   * Real-world scenario: Reach metric is a raw user count (users/mo) scaled against a 10,000 users/mo benchmark.
+   * Expectation: Metric meter percent scales monotonically without reversing between 10 and 11 users.
+   */
+  it('calculates reach percentage consistently for raw user counts', () => {
+    expect(getMetricMeterPercent('reach', 0)).toBe(0);
+    expect(getMetricMeterPercent('reach', 10)).toBe(0);
+    expect(getMetricMeterPercent('reach', 11)).toBe(0);
+    expect(getMetricMeterPercent('reach', 500)).toBe(5);
+    expect(getMetricMeterPercent('reach', 2000)).toBe(20);
+    expect(getMetricMeterPercent('reach', 5000)).toBe(50);
+    expect(getMetricMeterPercent('reach', 10000)).toBe(100);
+    expect(getMetricMeterPercent('reach', 15000)).toBe(100);
+    expect(getMetricMeterPercent('reach', NaN)).toBe(0);
+  });
+
+  /**
+   * Real-world scenario: Impact, confidence, and effort meter bars.
+   * Expectation: Values are correctly normalized against their respective scales.
+   */
+  it('calculates impact, confidence, and effort percentages correctly', () => {
+    expect(getMetricMeterPercent('impact', 1.5)).toBe(50);
+    expect(getMetricMeterPercent('impact', 3.0)).toBe(100);
+    expect(getMetricMeterPercent('confidence', 85)).toBe(85);
+    expect(getMetricMeterPercent('effort', 4)).toBe(50);
+    expect(getMetricMeterPercent('effort', 8)).toBe(100);
   });
 });
