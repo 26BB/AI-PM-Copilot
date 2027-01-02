@@ -15,11 +15,9 @@ export interface RiceScoreDisplayProps {
 export function getMetricMeterPercent(type: 'reach' | 'impact' | 'confidence' | 'effort', value: number): number {
   const safe = typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
   switch (type) {
-    case 'reach': {
-      // Normalize raw user count (e.g. 5,000 users/mo) or thousands scale (e.g. 5k) against standard 10k users/mo benchmark
-      const normalizedReach = safe > 10 ? safe / 1000 : safe;
-      return Math.min(100, Math.round((normalizedReach / 10) * 100));
-    }
+    case 'reach':
+      // Scale raw user count (users/mo) consistently against 10,000 users/mo benchmark
+      return Math.min(100, Math.round((safe / 10000) * 100));
     case 'impact':
       return Math.min(100, Math.round((safe / 3) * 100));
     case 'confidence':
