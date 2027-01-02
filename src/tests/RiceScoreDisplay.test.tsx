@@ -176,16 +176,18 @@ describe('RiceScoreDisplay Component', () => {
 
 describe('getMetricMeterPercent logic', () => {
   /**
-   * Real-world scenario: Reach metric can be raw user counts (e.g. 5,000 users/mo) or normalized units (e.g. 8).
-   * Expectation: Metric meter percent computes meaningful visual percentages against standard benchmarks.
+   * Real-world scenario: Reach metric is a raw user count (users/mo) scaled against a 10,000 users/mo benchmark.
+   * Expectation: Metric meter percent scales monotonically without reversing between 10 and 11 users.
    */
-  it('calculates reach percentage correctly for raw user counts and normalized values', () => {
+  it('calculates reach percentage consistently for raw user counts', () => {
+    expect(getMetricMeterPercent('reach', 0)).toBe(0);
+    expect(getMetricMeterPercent('reach', 10)).toBe(0);
+    expect(getMetricMeterPercent('reach', 11)).toBe(0);
+    expect(getMetricMeterPercent('reach', 500)).toBe(5);
+    expect(getMetricMeterPercent('reach', 2000)).toBe(20);
     expect(getMetricMeterPercent('reach', 5000)).toBe(50);
     expect(getMetricMeterPercent('reach', 10000)).toBe(100);
     expect(getMetricMeterPercent('reach', 15000)).toBe(100);
-    expect(getMetricMeterPercent('reach', 2000)).toBe(20);
-    expect(getMetricMeterPercent('reach', 8)).toBe(80);
-    expect(getMetricMeterPercent('reach', 0)).toBe(0);
     expect(getMetricMeterPercent('reach', NaN)).toBe(0);
   });
 
